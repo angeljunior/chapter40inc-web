@@ -1,6 +1,6 @@
 ---
 import { Image } from 'astro:assets';
-import medallion from '../assets/icon_256.png';
+import medallion from '../assets/medallion_40.png';
 import SiteIcons from '../components/SiteIcons.astro';
 import { defaultLocale, htmlLang, localizedPath, locales } from '../i18n/config';
 import { t } from '../i18n';
@@ -26,7 +26,7 @@ const title = blocks.map((block) => block.text.title).join(' · ');
   <body>
     <main class="container not-found">
       <a class="medallion" href={localizedPath(defaultLocale, '/')}>
-        <Image src={medallion} alt="Chapter 40 Inc." width={88} height={88} densities={[1, 2]} loading="eager" />
+        <Image src={medallion} alt="Chapter 40 Inc." height={88} densities={[1, 2]} loading="eager" />
       </a>
       <p class="code">404</p>
       {

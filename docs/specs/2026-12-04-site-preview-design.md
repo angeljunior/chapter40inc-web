@@ -112,7 +112,7 @@ Alternativas descartadas:
 
 ### Seções da página (de cima para baixo)
 
-1. **Topo:** o medalhão "40" (`icon_256.png`) à esquerda, o seletor de idioma à direita e uma
+1. **Topo:** o medalhão "40" (`medallion_40.png`, a versão sem fundo da HUD) à esquerda, o seletor de idioma à direita e uma
    faixa fina de ardósia com fio de latão embaixo, como a barra superior do jogo.
 2. **Abertura:** a arte com o logotipo (`loading_bg.jpg`) em largura total, uma linha de
    chamada em Playfair Display e uma etiqueta em IBM Plex Mono `MAR 1986 — DEZ 2026`.

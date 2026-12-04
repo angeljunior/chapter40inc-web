@@ -384,6 +384,33 @@ describe('dist output', () => {
       });
     }
 
+    // Medalhão sem fundo da HUD do jogo (512x523, com transparência), no topo e na 404
+    for (const file of ['pt-br/index.html', 'en/index.html', '404.html']) {
+      it(`${file} shows the transparent medallion_40 with its proportions`, async () => {
+        const link = read(file).match(/<a[^>]*class="medallion[^"]*"[^>]*>[\s\S]*?<\/a>/)?.[0];
+        expect(link, file).toBeDefined();
+        const img = link!.match(/<img[^>]*>/)?.[0];
+        expect(img, link).toBeDefined();
+        expect(altOf(img!)?.trim(), img).toBeTruthy();
+        const width = Number(img!.match(/\swidth="(\d+)"/)?.[1]);
+        const height = Number(img!.match(/\sheight="(\d+)"/)?.[1]);
+        expect(Math.abs(width / height - 512 / 523), img).toBeLessThan(0.03);
+        const urls = [
+          img!.match(/\ssrc="([^"]+)"/)?.[1],
+          ...(img!.match(/\ssrcset="([^"]+)"/)?.[1] ?? '').split(',').map((entry) => entry.trim().split(/\s+/)[0]),
+        ].filter((url): url is string => Boolean(url));
+        expect(urls.length, img).toBeGreaterThan(0);
+        for (const url of urls) {
+          expect(url).toMatch(/^\/_astro\/medallion_40\.[^/]+\.(webp|avif|png)$/);
+          const served = sharp(`${distDir}${distFileFor(url)}`);
+          expect((await served.metadata()).hasAlpha, url).toBe(true);
+          // Canal alfa de fato usado: o fundo continua transparente, não foi achatado
+          const { channels } = await served.stats();
+          expect(channels[3].min, url).toBe(0);
+        }
+      });
+    }
+
     it('makes the apple-touch-icon 180x180', async () => {
       const href = linkHrefs(read('pt-br/index.html'), 'apple-touch-icon')[0];
       const { width, height } = await sharp(`${distDir}${distFileFor(href)}`).metadata();
