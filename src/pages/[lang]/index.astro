@@ -1,5 +1,6 @@
 ---
 import type { GetStaticPaths } from 'astro';
+import Gallery from '../../components/Gallery.astro';
 import Hero from '../../components/Hero.astro';
 import Pillars from '../../components/Pillars.astro';
 import Premise from '../../components/Premise.astro';
@@ -29,8 +30,7 @@ const path = '/';
     <Premise lang={lang} />
     <Pillars lang={lang} />
     <PressClipping lang={lang} />
-    {/* Lugar reservado da galeria (próxima etapa) */}
-    <div data-section="gallery-slot"></div>
+    <Gallery lang={lang} />
   </main>
   <SiteFooter lang={lang} />
 </BaseLayout>

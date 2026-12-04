@@ -41,6 +41,10 @@ export const en: Dictionary = {
     headline: 'New holding breaks ground',
     body: 'Chapter 40 Inc. is still in development. The corporate district, the sectors of the economy and four decades of crises take shape month by month. This is the official home of the project.',
   },
+  gallery: {
+    title: 'Gallery',
+    close: 'Close',
+  },
   footer: {
     copyright: '© 2026 Chapter 40 Inc.',
     licensesLink: 'Font licenses',

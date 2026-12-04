@@ -41,6 +41,10 @@ export const ptBr: Dictionary = {
     headline: 'Nova holding começa a ser erguida',
     body: 'Chapter 40 Inc. segue em desenvolvimento. O distrito corporativo, os setores da economia e as crises de quatro décadas ganham forma a cada mês. Este é o endereço oficial do projeto.',
   },
+  gallery: {
+    title: 'Galeria',
+    close: 'Fechar',
+  },
   footer: {
     copyright: '© 2026 Chapter 40 Inc.',
     licensesLink: 'Licenças das fontes',

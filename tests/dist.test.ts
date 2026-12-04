@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -7,8 +7,8 @@ const distDir = fileURLToPath(new URL('../dist/', import.meta.url));
 const read = (file: string) => readFileSync(`${distDir}${file}`, 'utf8');
 
 const pages = [
-  { file: 'pt-br/index.html', lang: 'pt-BR', path: '/pt-br/', other: '/en/', status: 'Em desenvolvimento' },
-  { file: 'en/index.html', lang: 'en', path: '/en/', other: '/pt-br/', status: 'In development' },
+  { file: 'pt-br/index.html', lang: 'pt-BR', path: '/pt-br/', other: '/en/', status: 'Em desenvolvimento', close: 'Fechar' },
+  { file: 'en/index.html', lang: 'en', path: '/en/', other: '/pt-br/', status: 'In development', close: 'Close' },
 ] as const;
 
 // Lista recursiva dos arquivos de dist/, com caminho relativo
@@ -42,7 +42,35 @@ function section(html: string, name: string): string {
   return match![0];
 }
 
-const sectionOrder = ['header', 'hero', 'premise', 'pillars', 'press', 'gallery-slot', 'footer'];
+// Miniaturas da galeria: cada <button data-gallery-thumb> com o seu <picture>
+function galleryThumbs(html: string): string[] {
+  return section(html, 'gallery').match(/<button[^>]*data-gallery-thumb[^>]*>[\s\S]*?<\/button>/g) ?? [];
+}
+
+// Versões ampliadas: cada <dialog> da galeria
+function galleryDialogs(html: string): string[] {
+  return section(html, 'gallery').match(/<dialog[^>]*>[\s\S]*?<\/dialog>/g) ?? [];
+}
+
+const altOf = (markup: string) => markup.match(/<img[^>]*\salt="([^"]*)"/)?.[1];
+
+// Confere que o <picture> sai em AVIF/WebP com srcset de várias larguras
+function expectOptimizedPicture(markup: string) {
+  const sources = markup.match(/<source[^>]*>/g) ?? [];
+  expect(sources.length, markup).toBeGreaterThan(0);
+  for (const source of sources) {
+    expect(source).toMatch(/type="image\/(avif|webp)"/);
+    const srcset = source.match(/srcset="([^"]+)"/)?.[1];
+    expect(srcset, source).toBeDefined();
+    expect(srcset!.split(',').length, srcset).toBeGreaterThan(1);
+  }
+  const img = markup.match(/<img[^>]*>/)?.[0];
+  expect(img).toMatch(/src="\/_astro\/[^"]+\.(webp|avif)"/);
+  expect(img).toMatch(/srcset="[^"]+"/);
+  expect(img).toMatch(/loading="lazy"/);
+}
+
+const sectionOrder = ['header', 'hero', 'premise', 'pillars', 'press', 'gallery', 'footer'];
 const pillarLabels = ['FINANCE', 'STAFF', 'MARKET', 'LOBBY', 'ESPIONAGE'];
 const fontFamilies = ['Barlow Condensed', 'IBM Plex Sans', 'IBM Plex Mono', 'Playfair Display', 'Newsreader'];
 
@@ -142,6 +170,26 @@ describe('dist output', () => {
         expect(licenses.match(/IBM Corp\./g)?.length).toBeGreaterThanOrEqual(2);
       });
 
+      it('shows exactly 3 gallery thumbnails as buttons with alt text', () => {
+        const thumbs = galleryThumbs(read(page.file));
+        expect(thumbs).toHaveLength(3);
+        for (const thumb of thumbs) expect(altOf(thumb)?.trim(), thumb).toBeTruthy();
+      });
+
+      it('serves gallery thumbnails and enlarged images as AVIF/WebP with srcset', () => {
+        const html = read(page.file);
+        for (const thumb of galleryThumbs(html)) expectOptimizedPicture(thumb);
+        const dialogs = galleryDialogs(html);
+        expect(dialogs).toHaveLength(3);
+        for (const dialog of dialogs) expectOptimizedPicture(dialog);
+      });
+
+      it('gives each enlarged image a translated close button', () => {
+        for (const dialog of galleryDialogs(read(page.file))) {
+          expect(dialog).toMatch(new RegExp(`<button[^>]*aria-label="${page.close}"`));
+        }
+      });
+
       it('has a language switcher pointing to the same page in the other language', () => {
         const html = read(page.file);
         const switcher = html.match(/<nav[^>]*data-language-switcher[^>]*>[\s\S]*?<\/nav>/)?.[0];
@@ -158,6 +206,21 @@ describe('dist output', () => {
     expect(pt).not.toContain('DEC 2026');
     expect(en).toContain('MAR 1986 — DEC 2026');
     expect(en).not.toContain('DEZ 2026');
+  });
+
+  it('writes gallery alt text in each language', () => {
+    const pt = galleryThumbs(read('pt-br/index.html')).map(altOf);
+    const en = galleryThumbs(read('en/index.html')).map(altOf);
+    expect(pt).toHaveLength(3);
+    for (const [i, alt] of pt.entries()) expect(alt, `image ${i}`).not.toBe(en[i]);
+  });
+
+  it('keeps every image file in dist/ at 400 KB or less', () => {
+    const images = distFiles().filter((file) => /\.(jpe?g|png|webp|avif|gif)$/i.test(file));
+    expect(images.filter((file) => /\.(webp|avif)$/i.test(file)).length).toBeGreaterThanOrEqual(3);
+    for (const file of images) {
+      expect(statSync(`${distDir}${file}`).size, file).toBeLessThanOrEqual(400 * 1024);
+    }
   });
 
   describe('fonts and styles', () => {

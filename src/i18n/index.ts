@@ -39,6 +39,11 @@ export interface Dictionary {
     headline: string;
     body: string;
   };
+  gallery: {
+    title: string;
+    // Nome acessível do botão que fecha a imagem ampliada
+    close: string;
+  };
   footer: {
     copyright: string;
     licensesLink: string;

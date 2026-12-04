@@ -1,0 +1,175 @@
+---
+import { Picture } from 'astro:assets';
+import { gallery } from '../data/gallery';
+import type { Locale } from '../i18n/config';
+import { t } from '../i18n';
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+const dictionary = t(lang);
+
+// Larguras da versão ampliada, sem passar da largura do original
+const enlargedWidths = (width: number) => {
+  const widths = [960, 1440, 1920].filter((candidate) => candidate < width);
+  return [...widths, Math.min(width, 1920)];
+};
+---
+
+<section class="gallery" data-section="gallery" aria-labelledby="gallery-title">
+  <div class="container">
+    <h2 class="section-title" id="gallery-title">{dictionary.gallery.title}</h2>
+    <ul class="grid">
+      {
+        gallery.map((item, index) => (
+          <li>
+            <button
+              type="button"
+              class="thumb"
+              data-gallery-thumb
+              aria-haspopup="dialog"
+              aria-controls={`gallery-viewer-${index}`}
+            >
+              <Picture
+                class="thumb-image"
+                src={item.image}
+                alt={item.alt[lang]}
+                formats={['avif']}
+                fallbackFormat="webp"
+                widths={[400, 640, 800]}
+                sizes="(min-width: 1024px) 22rem, (min-width: 640px) 45vw, 100vw"
+                loading="lazy"
+                decoding="async"
+              />
+            </button>
+            {/* Versão ampliada: só carrega quando o diálogo abre (loading lazy dentro de <dialog> fechado) */}
+            <dialog class="viewer" id={`gallery-viewer-${index}`} aria-label={item.alt[lang]} data-gallery-viewer>
+              <button type="button" class="close" aria-label={dictionary.gallery.close} data-gallery-close>
+                {dictionary.gallery.close}
+              </button>
+              <Picture
+                class="viewer-image"
+                src={item.image}
+                alt={item.alt[lang]}
+                formats={['avif']}
+                fallbackFormat="webp"
+                widths={enlargedWidths(item.image.width)}
+                sizes="92vw"
+                loading="lazy"
+                decoding="async"
+              />
+            </dialog>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<script>
+  // Ampliação com <dialog>: abre pelo clique ou Enter na miniatura, fecha com Esc, com o botão
+  // fechar ou com clique fora da imagem; ao fechar, o foco volta para a miniatura de origem
+  for (const thumb of document.querySelectorAll<HTMLButtonElement>('[data-gallery-thumb]')) {
+    const viewer = document.getElementById(thumb.getAttribute('aria-controls') ?? '');
+    if (!(viewer instanceof HTMLDialogElement)) continue;
+
+    thumb.addEventListener('click', () => viewer.showModal());
+    viewer.addEventListener('close', () => thumb.focus());
+    viewer.querySelector('[data-gallery-close]')?.addEventListener('click', () => viewer.close());
+    viewer.addEventListener('click', (event) => {
+      if (event.target === viewer) viewer.close();
+    });
+  }
+</script>
+
+<style>
+  .gallery {
+    padding-block: clamp(3rem, 8vw, 5rem);
+  }
+
+  /* Uma coluna no celular, duas no tablet, três no desktop */
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .thumb {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: var(--rule);
+    border-radius: 0;
+    background-color: var(--color-slate);
+    cursor: zoom-in;
+  }
+
+  .thumb:hover {
+    border-color: var(--color-gold);
+  }
+
+  .thumb-image {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+  }
+
+  .viewer {
+    max-width: 92vw;
+    max-height: 92vh;
+    padding: 0.75rem;
+    border: var(--rule);
+    border-radius: 0;
+    background-color: var(--color-slate);
+    color: var(--color-ivory);
+  }
+
+  .viewer::backdrop {
+    background-color: rgb(26 30 36 / 0.9);
+  }
+
+  .viewer-image {
+    width: auto;
+    max-width: 100%;
+    max-height: calc(92vh - 4.5rem);
+    margin-inline: auto;
+  }
+
+  /* Rótulo em caixa alta, como os botões do jogo */
+  .close {
+    display: block;
+    margin: 0 0 0.75rem auto;
+    padding: 0.25rem 0.75rem;
+    border: var(--rule);
+    border-radius: 0;
+    background-color: transparent;
+    color: var(--color-ivory);
+    font-family: var(--font-nav);
+    font-weight: var(--weight-medium);
+    font-size: 1rem;
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .close:hover {
+    border-color: var(--color-gold);
+    color: var(--color-gold);
+  }
+
+  @media (min-width: 640px) {
+    .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+</style>
