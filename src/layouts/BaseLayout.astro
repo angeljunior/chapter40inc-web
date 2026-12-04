@@ -1,0 +1,32 @@
+---
+import { defaultLocale, htmlLang, localizedPath, locales, type Locale } from '../i18n/config';
+
+interface Props {
+  lang: Locale;
+  title: string;
+  description: string;
+  // Caminho da página sem o prefixo de idioma ("/" na página inicial)
+  path: string;
+}
+
+const { lang, title, description, path } = Astro.props;
+
+// hreflang com URL absoluta, como pedem os buscadores
+const absolute = (target: Locale) => new URL(localizedPath(target, path), Astro.site).href;
+---
+
+<!doctype html>
+<html lang={htmlLang[lang]}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={absolute(lang)} />
+    {locales.map((target) => <link rel="alternate" hreflang={htmlLang[target]} href={absolute(target)} />)}
+    <link rel="alternate" hreflang="x-default" href={absolute(defaultLocale)} />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

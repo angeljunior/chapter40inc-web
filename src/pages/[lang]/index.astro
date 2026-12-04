@@ -1,0 +1,28 @@
+---
+import type { GetStaticPaths } from 'astro';
+import LanguageSwitcher from '../../components/LanguageSwitcher.astro';
+import { locales, type Locale } from '../../i18n/config';
+import { t } from '../../i18n';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export const getStaticPaths = (() =>
+  locales.map((lang) => ({ params: { lang }, props: { lang } }))) satisfies GetStaticPaths;
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+const dictionary = t(lang);
+const path = '/';
+---
+
+<BaseLayout lang={lang} title={dictionary.meta.title} description={dictionary.meta.description} path={path}>
+  <header>
+    <LanguageSwitcher lang={lang} path={path} />
+  </header>
+  <main>
+    <h1>{dictionary.meta.title}</h1>
+    <p>{dictionary.hero.period}</p>
+  </main>
+</BaseLayout>
