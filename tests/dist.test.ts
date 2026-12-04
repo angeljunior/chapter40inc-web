@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -7,9 +7,44 @@ const distDir = fileURLToPath(new URL('../dist/', import.meta.url));
 const read = (file: string) => readFileSync(`${distDir}${file}`, 'utf8');
 
 const pages = [
-  { file: 'pt-br/index.html', lang: 'pt-BR', path: '/pt-br/', other: '/en/' },
-  { file: 'en/index.html', lang: 'en', path: '/en/', other: '/pt-br/' },
+  { file: 'pt-br/index.html', lang: 'pt-BR', path: '/pt-br/', other: '/en/', status: 'Em desenvolvimento' },
+  { file: 'en/index.html', lang: 'en', path: '/en/', other: '/pt-br/', status: 'In development' },
 ] as const;
+
+// Lista recursiva dos arquivos de dist/, com caminho relativo
+function distFiles(dir = ''): string[] {
+  return readdirSync(`${distDir}${dir}`, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory() ? distFiles(`${dir}${entry.name}/`) : [`${dir}${entry.name}`],
+  );
+}
+
+// Todo o CSS publicado: arquivos .css e blocos <style> embutidos no HTML
+function allCss(): string {
+  return distFiles()
+    .map((file) => {
+      if (file.endsWith('.css')) return read(file);
+      if (file.endsWith('.html')) return (read(file).match(/<style[^>]*>[\s\S]*?<\/style>/g) ?? []).join('\n');
+      return '';
+    })
+    .join('\n');
+}
+
+// Arquivo de dist/ que atende a um href absoluto do site ("/en/licenses/" -> "en/licenses/index.html")
+function distFileFor(href: string): string {
+  const path = href.replace(/^\//, '').split(/[?#]/)[0];
+  return path === '' || path.endsWith('/') ? `${path}index.html` : path;
+}
+
+// Trecho do HTML de uma seção marcada com data-section
+function section(html: string, name: string): string {
+  const match = html.match(new RegExp(`<(\\w+)[^>]*data-section="${name}"[^>]*>[\\s\\S]*?<\\/\\1>`));
+  expect(match, `section ${name}`).not.toBeNull();
+  return match![0];
+}
+
+const sectionOrder = ['header', 'hero', 'premise', 'pillars', 'press', 'gallery-slot', 'footer'];
+const pillarLabels = ['FINANCE', 'STAFF', 'MARKET', 'LOBBY', 'ESPIONAGE'];
+const fontFamilies = ['Barlow Condensed', 'IBM Plex Sans', 'IBM Plex Mono', 'Playfair Display', 'Newsreader'];
 
 // Extrai os <link rel="alternate" hreflang> como mapa hreflang -> href
 function alternates(html: string): Record<string, string> {
@@ -43,6 +78,70 @@ describe('dist output', () => {
         expect(links['x-default']).toMatch(/\/en\/$/);
       });
 
+      it('renders the sections in order', () => {
+        const found = [...read(page.file).matchAll(/data-section="([^"]+)"/g)].map((m) => m[1]);
+        expect(found).toEqual(sectionOrder);
+      });
+
+      it('shows the medallion and the language switcher in the header', () => {
+        const header = section(read(page.file), 'header');
+        expect(header).toMatch(/<img[^>]*alt="[^"]+"/);
+        expect(header).toContain('data-language-switcher');
+      });
+
+      it('shows the optimized key art in the hero', () => {
+        const hero = section(read(page.file), 'hero');
+        const img = hero.match(/<img[^>]*>/)?.[0];
+        expect(img).toBeDefined();
+        expect(img).toMatch(/alt="[^"]+"/);
+        expect(img).toMatch(/src="\/_astro\/[^"]+\.(webp|avif)"/);
+      });
+
+      it('keeps the pillar labels in English, in order', () => {
+        const pillars = section(read(page.file), 'pillars');
+        const positions = pillarLabels.map((label) => pillars.indexOf(`>${label}<`));
+        for (const [i, position] of positions.entries()) expect(position, pillarLabels[i]).toBeGreaterThan(-1);
+        expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+      });
+
+      it('shows the development status in the press clipping', () => {
+        expect(section(read(page.file), 'press')).toContain(page.status);
+      });
+
+      it('does not promise store, date, price or platform', () => {
+        expect(read(page.file)).not.toMatch(
+          /wishlist|lista de desejos|steam|pre[cç]o|price|release date|data de lan[cç]amento|plataforma|platform/i,
+        );
+      });
+
+      it('preloads two existing first-fold fonts', () => {
+        const preloads = read(page.file).match(/<link[^>]*rel="preload"[^>]*>/g) ?? [];
+        const fonts = preloads.filter((tag) => /as="font"/.test(tag));
+        expect(fonts).toHaveLength(2);
+        for (const tag of fonts) {
+          expect(tag).toMatch(/type="font\/woff2"/);
+          expect(tag).toMatch(/crossorigin/);
+          const href = tag.match(/href="([^"]+)"/)?.[1];
+          expect(existsSync(`${distDir}${distFileFor(href!)}`), href).toBe(true);
+        }
+      });
+
+      it('has a footer with the copyright and a link to the five font licenses', () => {
+        const footer = section(read(page.file), 'footer');
+        expect(footer).toContain('© 2026 Chapter 40 Inc.');
+        const href = footer.match(/<a[^>]*href="([^"]+)"/)?.[1];
+        expect(href).toBeDefined();
+        const target = distFileFor(href!);
+        expect(existsSync(`${distDir}${target}`), target).toBe(true);
+        const licenses = read(target);
+        expect(licenses.match(/SIL OPEN FONT LICENSE Version 1\.1/g)).toHaveLength(5);
+        for (const family of fontFamilies) expect(licenses).toContain(family);
+        expect(licenses).toContain('Barlow Project Authors');
+        expect(licenses).toContain('Playfair Display Project Authors');
+        expect(licenses).toContain('Newsreader Project Authors');
+        expect(licenses.match(/IBM Corp\./g)?.length).toBeGreaterThanOrEqual(2);
+      });
+
       it('has a language switcher pointing to the same page in the other language', () => {
         const html = read(page.file);
         const switcher = html.match(/<nav[^>]*data-language-switcher[^>]*>[\s\S]*?<\/nav>/)?.[0];
@@ -59,6 +158,52 @@ describe('dist output', () => {
     expect(pt).not.toContain('DEC 2026');
     expect(en).toContain('MAR 1986 — DEC 2026');
     expect(en).not.toContain('DEZ 2026');
+  });
+
+  describe('fonts and styles', () => {
+    it('serves 5 or more self-hosted WOFF2 files and no external font service', () => {
+      const files = distFiles();
+      expect(files.filter((file) => file.endsWith('.woff2')).length).toBeGreaterThanOrEqual(5);
+      for (const file of files.filter((f) => /\.(html|css|js)$/.test(f))) {
+        expect(read(file), file).not.toMatch(/fonts\.googleapis|fonts\.gstatic/);
+      }
+    });
+
+    it('declares every @font-face with swap and an existing WOFF2', () => {
+      const faces = allCss().match(/@font-face\s*\{[^}]*\}/g) ?? [];
+      expect(faces.length).toBeGreaterThanOrEqual(5);
+      for (const face of faces) {
+        expect(face).toMatch(/font-display:\s*swap/);
+        const url = face.match(/url\(["']?([^"')]+\.woff2)["']?\)/)?.[1];
+        expect(url, face).toBeDefined();
+        expect(existsSync(`${distDir}${distFileFor(url!)}`), url).toBe(true);
+      }
+      const families = faces.map((face) => face.match(/font-family:\s*["']?([^"';]+)/)?.[1]);
+      for (const family of fontFamilies) expect(families).toContain(family);
+    });
+
+    it('ships the five OFL texts', () => {
+      for (const name of ['barlow-condensed', 'ibm-plex-sans', 'ibm-plex-mono', 'playfair-display', 'newsreader']) {
+        const file = `fonts/licenses/${name}-OFL.txt`;
+        expect(existsSync(`${distDir}${file}`), file).toBe(true);
+        expect(read(file)).toContain('SIL OPEN FONT LICENSE Version 1.1');
+      }
+    });
+
+    it('defines the GDD palette in tokens.css', () => {
+      const tokens = readFileSync(fileURLToPath(new URL('../src/styles/tokens.css', import.meta.url)), 'utf8');
+      for (const color of ['#1A1E24', '#F0ECE1', '#B59A5B', '#D4AF37', '#EFE6D0', '#181818']) {
+        expect(tokens.toUpperCase()).toContain(color);
+      }
+    });
+
+    it('has no gradients and no rounded corners', () => {
+      const css = allCss();
+      expect(css).not.toMatch(/gradient\(/);
+      for (const [, value] of css.matchAll(/border(?:-[a-z]+)*-radius:\s*([^;}]+)/g)) {
+        expect(value.trim()).toMatch(/^0(px)?$/);
+      }
+    });
   });
 
   describe('root page', () => {

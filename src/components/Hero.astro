@@ -1,0 +1,67 @@
+---
+import { Picture } from 'astro:assets';
+import keyArt from '../assets/loading_bg.jpg';
+import type { Locale } from '../i18n/config';
+import { t } from '../i18n';
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+const dictionary = t(lang);
+---
+
+<section class="hero" data-section="hero">
+  <Picture
+    class="art"
+    src={keyArt}
+    alt={dictionary.hero.imageAlt}
+    formats={['avif']}
+    fallbackFormat="webp"
+    widths={[640, 960, 1280, 1920]}
+    sizes="100vw"
+    loading="eager"
+    fetchpriority="high"
+  />
+  <div class="container copy">
+    <p class="period">{dictionary.hero.period}</p>
+    <h1 class="tagline">{dictionary.hero.tagline}</h1>
+  </div>
+</section>
+
+<style>
+  .hero {
+    border-bottom: var(--rule);
+  }
+
+  .art {
+    width: 100%;
+  }
+
+  .copy {
+    padding-block: clamp(2rem, 5vw, 3.5rem);
+    text-align: center;
+  }
+
+  /* Etiqueta de período em Plex Mono, como a data da barra superior */
+  .period {
+    font-family: var(--font-mono);
+    font-weight: var(--weight-medium);
+    font-size: 0.875rem;
+    letter-spacing: var(--tracking-caps);
+    color: var(--color-brass);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tagline {
+    max-width: 22em;
+    margin: 1rem auto 0;
+    font-family: var(--font-display);
+    font-weight: var(--weight-bold);
+    font-size: clamp(1.75rem, 4.5vw, 3rem);
+    line-height: 1.15;
+    color: var(--color-ivory);
+    text-wrap: balance;
+  }
+</style>

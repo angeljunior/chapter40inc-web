@@ -1,5 +1,6 @@
 ---
 import { defaultLocale, htmlLang, localizedPath, locales, type Locale } from '../i18n/config';
+import '../styles/global.css';
 
 interface Props {
   lang: Locale;
@@ -13,6 +14,9 @@ const { lang, title, description, path } = Astro.props;
 
 // hreflang com URL absoluta, como pedem os buscadores
 const absolute = (target: Locale) => new URL(localizedPath(target, path), Astro.site).href;
+
+// Fontes da primeira dobra: a chamada (Playfair) e a etiqueta de período (Plex Mono)
+const preloadFonts = ['/fonts/playfair-display-700.woff2', '/fonts/ibm-plex-mono-500.woff2'];
 ---
 
 <!doctype html>
@@ -22,6 +26,8 @@ const absolute = (target: Locale) => new URL(localizedPath(target, path), Astro.
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <meta name="theme-color" content="#1A1E24" />
+    {preloadFonts.map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
     <link rel="canonical" href={absolute(lang)} />
     {locales.map((target) => <link rel="alternate" hreflang={htmlLang[target]} href={absolute(target)} />)}
     <link rel="alternate" hreflang="x-default" href={absolute(defaultLocale)} />

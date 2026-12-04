@@ -1,6 +1,11 @@
 ---
 import type { GetStaticPaths } from 'astro';
-import LanguageSwitcher from '../../components/LanguageSwitcher.astro';
+import Hero from '../../components/Hero.astro';
+import Pillars from '../../components/Pillars.astro';
+import Premise from '../../components/Premise.astro';
+import PressClipping from '../../components/PressClipping.astro';
+import SiteFooter from '../../components/SiteFooter.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
 import { locales, type Locale } from '../../i18n/config';
 import { t } from '../../i18n';
 import BaseLayout from '../../layouts/BaseLayout.astro';
@@ -18,11 +23,14 @@ const path = '/';
 ---
 
 <BaseLayout lang={lang} title={dictionary.meta.title} description={dictionary.meta.description} path={path}>
-  <header>
-    <LanguageSwitcher lang={lang} path={path} />
-  </header>
+  <SiteHeader lang={lang} path={path} />
   <main>
-    <h1>{dictionary.meta.title}</h1>
-    <p>{dictionary.hero.period}</p>
+    <Hero lang={lang} />
+    <Premise lang={lang} />
+    <Pillars lang={lang} />
+    <PressClipping lang={lang} />
+    {/* Lugar reservado da galeria (próxima etapa) */}
+    <div data-section="gallery-slot"></div>
   </main>
+  <SiteFooter lang={lang} />
 </BaseLayout>

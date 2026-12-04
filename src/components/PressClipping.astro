@@ -1,0 +1,93 @@
+---
+import type { Locale } from '../i18n/config';
+import { t } from '../i18n';
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+const { press } = t(lang);
+---
+
+<section class="press" data-section="press" aria-labelledby="press-headline">
+  <div class="container">
+    {/* Recorte no estilo do "Plantão da Imprensa": papel creme, tinta preta, sem data de lançamento */}
+    <article class="clipping">
+      <p class="masthead">{press.masthead}</p>
+      <p class="dateline">{press.edition} · CHAPTER 40 INC.</p>
+      <h2 class="headline" id="press-headline">{press.headline}</h2>
+      <p class="status">
+        <span class="status-label">{press.statusLabel}:</span>
+        <span class="status-value">{press.status}</span>
+      </p>
+      <p class="body">{press.body}</p>
+    </article>
+  </div>
+</section>
+
+<style>
+  .press {
+    padding-block: clamp(3rem, 8vw, 5rem);
+  }
+
+  .clipping {
+    max-width: 38rem;
+    margin-inline: auto;
+    padding: clamp(1.25rem, 4vw, 2.25rem);
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    border: 1px solid var(--color-brass);
+  }
+
+  .masthead {
+    font-family: var(--font-display);
+    font-weight: var(--weight-bold);
+    font-size: clamp(1.5rem, 4vw, 2rem);
+    line-height: 1.1;
+    text-align: center;
+    padding-bottom: 0.5rem;
+    border-bottom: 3px double var(--color-ink);
+  }
+
+  .dateline {
+    padding-block: 0.375rem;
+    border-bottom: 1px solid var(--color-ink);
+    font-family: var(--font-mono);
+    font-weight: var(--weight-medium);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-align: center;
+  }
+
+  .headline {
+    margin-top: 1.25rem;
+    font-family: var(--font-display);
+    font-weight: var(--weight-bold);
+    font-size: clamp(1.5rem, 4vw, 2.125rem);
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  .status {
+    margin-top: 0.75rem;
+    font-family: var(--font-mono);
+    font-weight: var(--weight-medium);
+    font-size: 0.8125rem;
+    letter-spacing: 0.04em;
+  }
+
+  .status-value {
+    margin-left: 0.375rem;
+    padding-inline: 0.375rem;
+    border: 1px solid var(--color-ink);
+  }
+
+  .body {
+    margin-top: 1rem;
+    font-family: var(--font-body);
+    font-weight: var(--weight-regular);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+  }
+</style>

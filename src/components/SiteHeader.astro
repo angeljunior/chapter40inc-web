@@ -1,0 +1,45 @@
+---
+import { Image } from 'astro:assets';
+import medallion from '../assets/icon_256.png';
+import { localizedPath, type Locale } from '../i18n/config';
+import { t } from '../i18n';
+import LanguageSwitcher from './LanguageSwitcher.astro';
+
+interface Props {
+  lang: Locale;
+  // Caminho da página sem o prefixo de idioma, repassado ao seletor
+  path: string;
+}
+
+const { lang, path } = Astro.props;
+const dictionary = t(lang);
+---
+
+<header class="site-header" data-section="header">
+  <div class="container bar">
+    <a class="medallion" href={localizedPath(lang, '/')}>
+      <Image src={medallion} alt={dictionary.header.homeLabel} width={44} height={44} densities={[1, 2]} loading="eager" />
+    </a>
+    <LanguageSwitcher lang={lang} path={path} />
+  </div>
+</header>
+
+<style>
+  /* Faixa de ardósia com fio de latão embaixo, como a barra superior do jogo */
+  .site-header {
+    background-color: var(--color-slate);
+    border-bottom: var(--rule);
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 3.75rem;
+  }
+
+  .medallion {
+    display: block;
+    padding-block: 0.5rem;
+  }
+</style>

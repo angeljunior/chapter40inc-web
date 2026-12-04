@@ -35,3 +35,40 @@ const dictionary = t(lang);
     }
   </ul>
 </nav>
+
+<style>
+  ul {
+    display: flex;
+    gap: 0.25rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  a,
+  span {
+    display: block;
+    padding: 0.375rem 0.625rem;
+    font-family: var(--font-ui);
+    font-weight: var(--weight-medium);
+    font-size: 0.875rem;
+    letter-spacing: 0.08em;
+    line-height: 1;
+    border-bottom: 1px solid transparent;
+  }
+
+  a {
+    color: var(--color-ivory);
+    text-decoration: none;
+  }
+
+  a:hover {
+    color: var(--color-gold);
+    border-bottom-color: var(--color-brass);
+  }
+
+  /* Idioma atual em dourado, como a aba ativa do jogo */
+  [aria-current='page'] {
+    color: var(--color-gold);
+    border-bottom-color: var(--color-gold);
+  }
+</style>

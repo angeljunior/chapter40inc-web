@@ -2,13 +2,51 @@ import type { Locale } from './config';
 import { en } from './en';
 import { ptBr } from './pt-br';
 
+// Os cinco pilares do dock do jogo; os rótulos ficam em inglês em todos os idiomas
+export const pillarIds = ['FINANCE', 'STAFF', 'MARKET', 'LOBBY', 'ESPIONAGE'] as const;
+
+export type PillarId = (typeof pillarIds)[number];
+
 export interface Dictionary {
   meta: {
     title: string;
     description: string;
   };
+  header: {
+    // Texto alternativo do medalhão, que leva ao início da página
+    homeLabel: string;
+  };
   hero: {
+    imageAlt: string;
+    tagline: string;
     period: string;
+  };
+  premise: {
+    title: string;
+    paragraphs: string[];
+  };
+  pillars: {
+    title: string;
+    // Uma frase por pilar, traduzida
+    items: Record<PillarId, string>;
+  };
+  press: {
+    // Nome do jornal fictício do "Plantão da Imprensa"
+    masthead: string;
+    edition: string;
+    statusLabel: string;
+    status: string;
+    headline: string;
+    body: string;
+  };
+  footer: {
+    copyright: string;
+    licensesLink: string;
+  };
+  licenses: {
+    title: string;
+    intro: string;
+    backHome: string;
   };
   languageSwitcher: {
     label: string;

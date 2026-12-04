@@ -1,0 +1,35 @@
+/* Paleta e pilha tipográfica do GDD (seções 2.1 e 6) */
+:root {
+  /* Cores */
+  --color-slate: #1A1E24; /* fundo e painéis */
+  --color-brass: #B59A5B; /* fios, bordas finas e chanfros */
+  --color-ivory: #F0ECE1; /* texto principal */
+  --color-gold: #D4AF37; /* destaque, link ativo e foco */
+  --color-crimson: #C0392B; /* alerta, uso raro */
+  --color-paper: #EFE6D0; /* recorte de jornal */
+  --color-ink: #181818; /* tinta do jornal */
+
+  /* Fontes */
+  --font-nav: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --font-ui: 'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-body: 'Newsreader', Georgia, serif;
+
+  /* Pesos: texto miúdo nunca passa de 500 (GDD 6.1.2) */
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* Tracking dos rótulos em caixa alta */
+  --tracking-caps: 0.12em;
+
+  /* Fio de latão */
+  --rule: 1px solid var(--color-brass);
+
+  /* Medidas */
+  --content-width: 72rem;
+  --text-width: 40rem;
+  --gutter: clamp(1.25rem, 4vw, 2.5rem);
+}
