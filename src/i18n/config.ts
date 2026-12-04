@@ -11,6 +11,12 @@ export const htmlLang: Record<Locale, string> = {
   en: 'en',
 };
 
+// Código de idioma do Open Graph (og:locale), no formato idioma_TERRITÓRIO
+export const ogLocale: Record<Locale, string> = {
+  'pt-br': 'pt_BR',
+  en: 'en_US',
+};
+
 // Rótulo curto do idioma no seletor (igual em todas as páginas)
 export const localeLabels: Record<Locale, string> = {
   'pt-br': 'PT',

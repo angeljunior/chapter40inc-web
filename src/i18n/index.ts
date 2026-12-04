@@ -53,6 +53,13 @@ export interface Dictionary {
     intro: string;
     backHome: string;
   };
+  notFound: {
+    // Página 404, que mostra todos os idiomas lado a lado
+    title: string;
+    message: string;
+    // Texto do link para a página inicial neste idioma
+    homeLink: string;
+  };
   languageSwitcher: {
     label: string;
     // Texto acessível de cada link do seletor, no idioma da página atual

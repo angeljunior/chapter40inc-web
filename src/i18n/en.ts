@@ -55,6 +55,11 @@ export const en: Dictionary = {
       'The fonts on this site are distributed under the SIL Open Font License 1.1. The full text of each license follows below.',
     backHome: 'Back to home',
   },
+  notFound: {
+    title: 'Page not found',
+    message: 'The address you opened does not exist or has moved.',
+    homeLink: 'Go to the English page',
+  },
   languageSwitcher: {
     label: 'Language',
     switchTo: {

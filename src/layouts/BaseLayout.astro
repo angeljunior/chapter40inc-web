@@ -1,5 +1,7 @@
 ---
-import { defaultLocale, htmlLang, localizedPath, locales, type Locale } from '../i18n/config';
+import SiteIcons from '../components/SiteIcons.astro';
+import { defaultLocale, htmlLang, localizedPath, locales, ogLocale, type Locale } from '../i18n/config';
+import { t } from '../i18n';
 import '../styles/global.css';
 
 interface Props {
@@ -14,6 +16,14 @@ const { lang, title, description, path } = Astro.props;
 
 // hreflang com URL absoluta, como pedem os buscadores
 const absolute = (target: Locale) => new URL(localizedPath(target, path), Astro.site).href;
+
+// Prévia de link: arte do logotipo em 1200x630 (scripts/build-images.mjs), sempre com URL absoluta
+const ogImage = {
+  url: new URL('/og/og-1200x630.jpg', Astro.site).href,
+  width: 1200,
+  height: 630,
+  alt: t(lang).hero.imageAlt,
+};
 
 // Fontes da primeira dobra: a chamada (Playfair) e a etiqueta de período (Plex Mono)
 const preloadFonts = ['/fonts/playfair-display-700.woff2', '/fonts/ibm-plex-mono-500.woff2'];
@@ -31,6 +41,24 @@ const preloadFonts = ['/fonts/playfair-display-700.woff2', '/fonts/ibm-plex-mono
     <link rel="canonical" href={absolute(lang)} />
     {locales.map((target) => <link rel="alternate" hreflang={htmlLang[target]} href={absolute(target)} />)}
     <link rel="alternate" hreflang="x-default" href={absolute(defaultLocale)} />
+    <SiteIcons />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Chapter 40 Inc." />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={absolute(lang)} />
+    <meta property="og:locale" content={ogLocale[lang]} />
+    {locales.filter((target) => target !== lang).map((target) => <meta property="og:locale:alternate" content={ogLocale[target]} />)}
+    <meta property="og:image" content={ogImage.url} />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content={String(ogImage.width)} />
+    <meta property="og:image:height" content={String(ogImage.height)} />
+    <meta property="og:image:alt" content={ogImage.alt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage.url} />
+    <meta name="twitter:image:alt" content={ogImage.alt} />
   </head>
   <body>
     <slot />

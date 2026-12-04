@@ -1,0 +1,84 @@
+---
+import { Image } from 'astro:assets';
+import medallion from '../assets/icon_256.png';
+import SiteIcons from '../components/SiteIcons.astro';
+import { defaultLocale, htmlLang, localizedPath, locales } from '../i18n/config';
+import { t } from '../i18n';
+import '../styles/global.css';
+
+// O visitante que cai aqui ainda não escolheu idioma: a página mostra todos, o padrão (inglês) primeiro.
+// Todos os caminhos são absolutos, porque o GitHub Pages serve esta página em qualquer profundidade.
+const ordered = [defaultLocale, ...locales.filter((lang) => lang !== defaultLocale)];
+const blocks = ordered.map((lang) => ({ lang, href: localizedPath(lang, '/'), text: t(lang).notFound }));
+const title = blocks.map((block) => block.text.title).join(' · ');
+---
+
+<!doctype html>
+<html lang={htmlLang[defaultLocale]}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} — Chapter 40 Inc.</title>
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#1A1E24" />
+    <SiteIcons />
+  </head>
+  <body>
+    <main class="container not-found">
+      <a class="medallion" href={localizedPath(defaultLocale, '/')}>
+        <Image src={medallion} alt="Chapter 40 Inc." width={88} height={88} densities={[1, 2]} loading="eager" />
+      </a>
+      <p class="code">404</p>
+      {
+        blocks.map((block) => (
+          <section class="block" lang={htmlLang[block.lang]}>
+            <h1 class="title">{block.text.title}</h1>
+            <p>{block.text.message}</p>
+            <p>
+              <a href={block.href} hreflang={htmlLang[block.lang]}>
+                {block.text.homeLink}
+              </a>
+            </p>
+          </section>
+        ))
+      }
+    </main>
+  </body>
+</html>
+
+<style>
+  .not-found {
+    max-width: var(--text-width);
+    padding-block: clamp(3rem, 10vw, 6rem);
+  }
+
+  .medallion {
+    display: inline-block;
+  }
+
+  /* Etiqueta no estilo do período da abertura */
+  .code {
+    margin-top: 1.5rem;
+    font-family: var(--font-mono);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-caps);
+    color: var(--color-brass);
+  }
+
+  .block {
+    padding-block: 1.5rem;
+    border-top: var(--rule);
+  }
+
+  .title {
+    font-family: var(--font-display);
+    font-weight: var(--weight-bold);
+    font-size: clamp(1.75rem, 4vw, 2.5rem);
+    line-height: 1.2;
+    margin-bottom: 0.75rem;
+  }
+
+  .block p + p {
+    margin-top: 0.75rem;
+  }
+</style>

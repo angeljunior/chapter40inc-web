@@ -55,6 +55,11 @@ export const ptBr: Dictionary = {
       'As fontes deste site são distribuídas sob a SIL Open Font License 1.1. O texto integral de cada licença segue abaixo, no original em inglês.',
     backHome: 'Voltar ao início',
   },
+  notFound: {
+    title: 'Página não encontrada',
+    message: 'O endereço que você abriu não existe ou mudou de lugar.',
+    homeLink: 'Ir para a página em português',
+  },
   languageSwitcher: {
     label: 'Idioma',
     switchTo: {

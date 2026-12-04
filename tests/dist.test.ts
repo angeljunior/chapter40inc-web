@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 
 // Lê o HTML gerado pelo build (o script "pretest" roda o astro build antes)
@@ -7,8 +8,29 @@ const distDir = fileURLToPath(new URL('../dist/', import.meta.url));
 const read = (file: string) => readFileSync(`${distDir}${file}`, 'utf8');
 
 const pages = [
-  { file: 'pt-br/index.html', lang: 'pt-BR', path: '/pt-br/', other: '/en/', status: 'Em desenvolvimento', close: 'Fechar' },
-  { file: 'en/index.html', lang: 'en', path: '/en/', other: '/pt-br/', status: 'In development', close: 'Close' },
+  {
+    file: 'pt-br/index.html',
+    lang: 'pt-BR',
+    path: '/pt-br/',
+    other: '/en/',
+    status: 'Em desenvolvimento',
+    close: 'Fechar',
+    ogLocale: 'pt_BR',
+    ogLocaleAlternate: 'en_US',
+    // Palavra que só aparece na descrição do idioma da página
+    descriptionWord: 'Jogo de gestão',
+  },
+  {
+    file: 'en/index.html',
+    lang: 'en',
+    path: '/en/',
+    other: '/pt-br/',
+    status: 'In development',
+    close: 'Close',
+    ogLocale: 'en_US',
+    ogLocaleAlternate: 'pt_BR',
+    descriptionWord: 'A management game',
+  },
 ] as const;
 
 // Lista recursiva dos arquivos de dist/, com caminho relativo
@@ -73,6 +95,22 @@ function expectOptimizedPicture(markup: string) {
 const sectionOrder = ['header', 'hero', 'premise', 'pillars', 'press', 'gallery', 'footer'];
 const pillarLabels = ['FINANCE', 'STAFF', 'MARKET', 'LOBBY', 'ESPIONAGE'];
 const fontFamilies = ['Barlow Condensed', 'IBM Plex Sans', 'IBM Plex Mono', 'Playfair Display', 'Newsreader'];
+
+// Conteúdo de <meta property|name="key" content="...">; devolve todos os valores da chave
+function metaValues(html: string, key: string): string[] {
+  return (html.match(/<meta[^>]*>/g) ?? [])
+    .filter((tag) => new RegExp(`(property|name)="${key}"`).test(tag))
+    .map((tag) => tag.match(/content="([^"]*)"/)?.[1] ?? '');
+}
+
+// href de cada <link rel="..."> com o rel pedido
+function linkHrefs(html: string, rel: string): string[] {
+  return (html.match(/<link[^>]*>/g) ?? [])
+    .filter((tag) => new RegExp(`rel="${rel}"`).test(tag))
+    .map((tag) => tag.match(/href="([^"]+)"/)?.[1] ?? '');
+}
+
+const siteOrigin = 'https://chapter40inc.com';
 
 // Extrai os <link rel="alternate" hreflang> como mapa hreflang -> href
 function alternates(html: string): Record<string, string> {
@@ -190,6 +228,39 @@ describe('dist output', () => {
         }
       });
 
+      it('declares Open Graph and Twitter tags in the page language', () => {
+        const html = read(page.file);
+        const one = (key: string) => {
+          const values = metaValues(html, key);
+          expect(values, key).toHaveLength(1);
+          return values[0];
+        };
+        const title = one('og:title');
+        const description = one('og:description');
+        expect(title).toBe(html.match(/<title>([^<]*)<\/title>/)?.[1]);
+        expect(description).toContain(page.descriptionWord);
+        expect(one('twitter:title')).toBe(title);
+        expect(one('twitter:description')).toBe(description);
+        expect(one('twitter:card')).toBe('summary_large_image');
+        expect(one('og:type')).toBe('website');
+        expect(one('og:url')).toBe(`${siteOrigin}${page.path}`);
+        expect(one('og:locale')).toBe(page.ogLocale);
+        expect(metaValues(html, 'og:locale:alternate')).toEqual([page.ogLocaleAlternate]);
+        expect(one('og:image:width')).toBe('1200');
+        expect(one('og:image:height')).toBe('630');
+        expect(one('og:image:alt').trim()).toBeTruthy();
+        expect(one('og:image')).toMatch(new RegExp(`^${siteOrigin}/`));
+        expect(one('twitter:image')).toBe(one('og:image'));
+      });
+
+      it('points og:image to an existing 1200x630 file in dist/', async () => {
+        const image = metaValues(read(page.file), 'og:image')[0];
+        const file = `${distDir}${distFileFor(image.slice(siteOrigin.length))}`;
+        expect(existsSync(file), file).toBe(true);
+        const { width, height } = await sharp(file).metadata();
+        expect([width, height]).toEqual([1200, 630]);
+      });
+
       it('has a language switcher pointing to the same page in the other language', () => {
         const html = read(page.file);
         const switcher = html.match(/<nav[^>]*data-language-switcher[^>]*>[\s\S]*?<\/nav>/)?.[0];
@@ -294,6 +365,77 @@ describe('dist output', () => {
       expect(redirect('en-US')).toBe('/en/');
       expect(redirect('es-ES')).toBe('/en/');
       expect(redirect('')).toBe('/en/');
+    });
+  });
+
+  describe('icons, 404 and publishing', () => {
+    for (const file of ['pt-br/index.html', 'en/index.html', '404.html']) {
+      it(`${file} declares icon and apple-touch-icon pointing to existing files`, () => {
+        expect(existsSync(`${distDir}${file}`), file).toBe(true);
+        const html = read(file);
+        for (const rel of ['icon', 'apple-touch-icon']) {
+          const hrefs = linkHrefs(html, rel);
+          expect(hrefs.length, rel).toBeGreaterThan(0);
+          for (const href of hrefs) {
+            expect(href, href).toMatch(/^\//);
+            expect(existsSync(`${distDir}${distFileFor(href)}`), href).toBe(true);
+          }
+        }
+      });
+    }
+
+    it('makes the apple-touch-icon 180x180', async () => {
+      const href = linkHrefs(read('pt-br/index.html'), 'apple-touch-icon')[0];
+      const { width, height } = await sharp(`${distDir}${distFileFor(href)}`).metadata();
+      expect([width, height]).toEqual([180, 180]);
+    });
+
+    it('has a bilingual 404 page with links to /pt-br/ and /en/ and the site styles', () => {
+      const html = read('404.html');
+      expect(html).toMatch(/<html[^>]*\slang="en"/);
+      expect(html).toMatch(/lang="pt-BR"/);
+      expect(html).toMatch(/<a[^>]*href="\/pt-br\/"/);
+      expect(html).toMatch(/<a[^>]*href="\/en\/"/);
+      // CSS embutido ou por caminho absoluto: o GitHub Pages serve a 404 em qualquer profundidade
+      const stylesheets = linkHrefs(html, 'stylesheet');
+      for (const href of stylesheets) {
+        expect(href).toMatch(/^\//);
+        expect(existsSync(`${distDir}${distFileFor(href)}`), href).toBe(true);
+      }
+      const css = [
+        ...(html.match(/<style[^>]*>[\s\S]*?<\/style>/g) ?? []),
+        ...stylesheets.map((href) => read(distFileFor(href))),
+      ].join('\n');
+      expect(css.toUpperCase()).toContain('#1A1E24');
+      expect(css).toMatch(/background-color:\s*var\(--color-slate\)/);
+      const fontUrls = [...css.matchAll(/url\(["']?([^"')]+\.woff2)["']?\)/g)].map((m) => m[1]);
+      expect(fontUrls.length).toBeGreaterThanOrEqual(5);
+      for (const url of fontUrls) {
+        expect(url).toMatch(/^\//);
+        expect(existsSync(`${distDir}${distFileFor(url)}`), url).toBe(true);
+      }
+    });
+
+    it('publishes CNAME with the custom domain', () => {
+      expect(read('CNAME').trim()).toBe('chapter40inc.com');
+    });
+
+    it('loads no external script and sets no cookie', () => {
+      for (const file of distFiles().filter((f) => /\.(html|js)$/.test(f))) {
+        const content = read(file);
+        expect(content, file).not.toMatch(/<script[^>]+src="(https?:)?\/\//);
+        expect(content, file).not.toContain('document.cookie');
+      }
+    });
+
+    it('has a GitHub Pages deploy workflow on push to main', () => {
+      const workflow = fileURLToPath(new URL('../.github/workflows/deploy.yml', import.meta.url));
+      expect(existsSync(workflow)).toBe(true);
+      const content = readFileSync(workflow, 'utf8');
+      expect(content).toContain('withastro/action');
+      expect(content).toContain('actions/deploy-pages');
+      expect(content).toMatch(/branches:\s*\[\s*main\s*\]/);
+      expect(content).toContain('workflow_dispatch');
     });
   });
 });
