@@ -2,12 +2,15 @@
 //
 // - public/og/og-1200x630.jpg: loading_bg.jpg (1920x1072) recortado só na altura, centrado,
 //   para a proporção 1200:630 e reduzido; o logotipo fica inteiro.
-// - public/favicon.ico (16, 32 e 48 px), public/icon-192.png e public/apple-touch-icon.png (180 px),
-//   feitos do medalhão "40" (icon_512.png).
+// - public/favicon.ico (16, 32 e 48 px) e public/icon-192.png: o medalhão "40" sem fundo da HUD
+//   (src/assets/medallion_40.png, 512x523) centrado num quadrado, sem distorcer, com fundo transparente.
+// - public/apple-touch-icon.png (180 px): o mesmo medalhão centrado, com margem de ~8%, sobre fundo
+//   ardósia opaco, porque o iOS preenche a transparência de preto.
 //
 // Uso: node scripts/build-images.mjs
-// Origem: BRANDING_SRC (padrão /mnt/d/Chapter40Inc/assets/branding). Nunca usar branding/source,
-// que guarda os masters que não vão para o repositório público.
+// Origens: BRANDING_SRC (padrão /mnt/d/Chapter40Inc/assets/branding) para a imagem de prévia; os
+// ícones saem do medalhão já versionado em src/assets, sem depender do projeto do jogo. Nunca usar
+// pastas source/, que guardam os masters que não vão para o repositório público.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,6 +19,7 @@ import sharp from 'sharp';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const source = process.env.BRANDING_SRC ?? '/mnt/d/Chapter40Inc/assets/branding';
 const publicDir = join(root, 'public');
+const medallion = join(root, 'src', 'assets', 'medallion_40.png');
 
 // Cor de fundo do site (ardósia), usada onde o ícone precisa ser opaco
 const slate = '#1A1E24';
@@ -39,11 +43,28 @@ async function buildOgImage() {
   return output;
 }
 
-// PNG quadrado do medalhão, opaco sobre a ardósia; `withAlpha` mantém o canal alfa (opaco),
-// pois o PNG embutido num .ico deve ser RGBA de 32 bits
-function iconPng(size, withAlpha = false) {
-  const image = sharp(join(source, 'icon_512.png')).resize(size, size).flatten({ background: slate });
-  return (withAlpha ? image.ensureAlpha() : image).png({ compressionLevel: 9 }).toBuffer();
+const transparent = { r: 0, g: 0, b: 0, alpha: 0 };
+
+// Medalhão encaixado (sem distorcer) num quadrado de `size` px, com o fundo transparente
+function medallionSquare(size) {
+  return sharp(medallion).resize(size, size, { fit: 'contain', background: transparent }).ensureAlpha();
+}
+
+// PNG RGBA de 32 bits com fundo transparente (também o formato do PNG embutido num .ico)
+function transparentIconPng(size) {
+  return medallionSquare(size).png({ compressionLevel: 9 }).toBuffer();
+}
+
+// PNG opaco: medalhão com margem de ~8% de cada lado, achatado sobre a ardósia
+async function opaqueIconPng(size, marginRatio = 0.08) {
+  const margin = Math.round(size * marginRatio);
+  const inner = await medallionSquare(size - 2 * margin).png().toBuffer();
+  return sharp(inner)
+    .extend({ top: margin, bottom: margin, left: margin, right: margin, background: transparent })
+    .flatten({ background: slate })
+    .removeAlpha()
+    .png({ compressionLevel: 9 })
+    .toBuffer();
 }
 
 // Monta um .ico com imagens PNG embutidas (formato aceito pelos navegadores atuais)
@@ -72,11 +93,13 @@ function buildIco(images) {
 
 async function buildIcons() {
   const icoSizes = [16, 32, 48];
-  const icoImages = await Promise.all(icoSizes.map(async (size) => ({ size, data: await iconPng(size, true) })));
+  const icoImages = await Promise.all(
+    icoSizes.map(async (size) => ({ size, data: await transparentIconPng(size) })),
+  );
   const files = {
     'favicon.ico': buildIco(icoImages),
-    'icon-192.png': await iconPng(192),
-    'apple-touch-icon.png': await iconPng(180),
+    'icon-192.png': await transparentIconPng(192),
+    'apple-touch-icon.png': await opaqueIconPng(180),
   };
   for (const [name, data] of Object.entries(files)) await writeFile(join(publicDir, name), data);
   return Object.keys(files).map((name) => join(publicDir, name));

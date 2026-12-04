@@ -411,10 +411,47 @@ describe('dist output', () => {
       });
     }
 
-    it('makes the apple-touch-icon 180x180', async () => {
+    it('makes the apple-touch-icon 180x180 and opaque', async () => {
       const href = linkHrefs(read('pt-br/index.html'), 'apple-touch-icon')[0];
-      const { width, height } = await sharp(`${distDir}${distFileFor(href)}`).metadata();
+      const icon = sharp(`${distDir}${distFileFor(href)}`);
+      const { width, height, hasAlpha } = await icon.metadata();
       expect([width, height]).toEqual([180, 180]);
+      // O iOS preenche transparência de preto: o ícone precisa vir opaco, sobre a ardósia
+      if (hasAlpha) expect((await icon.stats()).channels[3].min).toBe(255);
+    });
+
+    // Favicons feitos do medalhão sem fundo: canal alfa presente e com pixel de fato transparente
+    async function expectTransparent(image: Buffer, label: string) {
+      const icon = sharp(image);
+      expect((await icon.metadata()).hasAlpha, label).toBe(true);
+      expect((await icon.stats()).channels[3].min, label).toBe(0);
+    }
+
+    it('makes icon-192.png 192x192 with a transparent background', async () => {
+      const image = readFileSync(`${distDir}icon-192.png`);
+      const { width, height } = await sharp(image).metadata();
+      expect([width, height]).toEqual([192, 192]);
+      await expectTransparent(image, 'icon-192.png');
+    });
+
+    it('embeds 16, 32 and 48 px PNGs with a transparent background in favicon.ico', async () => {
+      // Cabeçalho ICONDIR (6 bytes) e uma entrada de 16 bytes por imagem: tamanho em +8, posição em +12
+      const ico = readFileSync(`${distDir}favicon.ico`);
+      expect(ico.readUInt16LE(2)).toBe(1);
+      const count = ico.readUInt16LE(4);
+      const sizes: number[] = [];
+      for (let index = 0; index < count; index++) {
+        const entry = 6 + 16 * index;
+        const length = ico.readUInt32LE(entry + 8);
+        const offset = ico.readUInt32LE(entry + 12);
+        const image = ico.subarray(offset, offset + length);
+        const { width, height, format } = await sharp(image).metadata();
+        expect(format, `image ${index}`).toBe('png');
+        expect(width, `image ${index}`).toBe(height);
+        sizes.push(width!);
+        await expectTransparent(image, `favicon.ico ${width}px`);
+      }
+      expect(sizes.sort((a, b) => a - b)).toEqual([16, 32, 48]);
     });
 
     it('has a bilingual 404 page with links to /pt-br/ and /en/ and the site styles', () => {

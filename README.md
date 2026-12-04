@@ -29,9 +29,11 @@ node scripts/build-images.mjs     # prévia de link (public/og/) e favicons em p
 ```
 
 O `build-fonts.sh` lê de `FONTS_SRC` (padrão `/mnt/d/Chapter40Inc/assets/fonts`) e precisa
-do `fonttools` do Python. O `build-images.mjs` lê de `BRANDING_SRC` (padrão
-`/mnt/d/Chapter40Inc/assets/branding`) e usa o `sharp`, que vem com o Astro. Os masters de
-`assets/branding/source` nunca entram neste repositório.
+do `fonttools` do Python. O `build-images.mjs` lê a imagem de prévia de `BRANDING_SRC` (padrão
+`/mnt/d/Chapter40Inc/assets/branding`) e faz os favicons do medalhão sem fundo já versionado em
+`src/assets/medallion_40.png` (transparentes; só o `apple-touch-icon.png` sai sobre fundo ardósia
+opaco); usa o `sharp`, que vem com o Astro. Os masters das pastas `source/` nunca entram neste
+repositório.
 
 ### Versão do Node e do Astro
 
