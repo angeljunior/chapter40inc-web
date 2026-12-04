@@ -1,0 +1,36 @@
+---
+import { localizedPath, type Locale } from '../i18n/config';
+import { t } from '../i18n';
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+const { footer } = t(lang);
+---
+
+<footer class="site-footer" data-section="footer">
+  <div class="container bar">
+    <p>{footer.copyright}</p>
+    <a href={localizedPath(lang, '/licenses/')}>{footer.licensesLink}</a>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    border-top: var(--rule);
+  }
+
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 2rem;
+    padding-block: 1.75rem;
+    font-family: var(--font-ui);
+    font-weight: var(--weight-regular);
+    font-size: 0.875rem;
+  }
+</style>

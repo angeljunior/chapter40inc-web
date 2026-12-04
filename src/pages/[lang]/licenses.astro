@@ -1,0 +1,92 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import SiteFooter from '../../components/SiteFooter.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import { localizedPath, locales, type Locale } from '../../i18n/config';
+import { t } from '../../i18n';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export const getStaticPaths = (() =>
+  locales.map((lang) => ({ params: { lang }, props: { lang } }))) satisfies GetStaticPaths;
+
+interface Props {
+  lang: Locale;
+}
+
+// As cinco famílias usadas no site; os textos vêm de public/fonts/licenses (scripts/build-fonts.sh)
+const fontLicenses = [
+  { family: 'Barlow Condensed', file: 'barlow-condensed-OFL.txt' },
+  { family: 'IBM Plex Sans', file: 'ibm-plex-sans-OFL.txt' },
+  { family: 'IBM Plex Mono', file: 'ibm-plex-mono-OFL.txt' },
+  { family: 'Playfair Display', file: 'playfair-display-OFL.txt' },
+  { family: 'Newsreader', file: 'newsreader-OFL.txt' },
+].map((font) => ({
+  ...font,
+  href: `/fonts/licenses/${font.file}`,
+  text: readFileSync(join(process.cwd(), 'public', 'fonts', 'licenses', font.file), 'utf8'),
+}));
+
+const { lang } = Astro.props;
+const dictionary = t(lang);
+const path = '/licenses/';
+---
+
+<BaseLayout lang={lang} title={`${dictionary.licenses.title} — ${dictionary.meta.title}`} description={dictionary.licenses.intro} path={path}>
+  <SiteHeader lang={lang} path={path} />
+  <main class="container licenses">
+    <h1 class="section-title">{dictionary.licenses.title}</h1>
+    <p class="intro">{dictionary.licenses.intro}</p>
+    {
+      fontLicenses.map((font) => (
+        <article class="license" aria-labelledby={`license-${font.file}`}>
+          <h2 id={`license-${font.file}`}>
+            <a href={font.href} lang="en">{font.family}</a>
+          </h2>
+          <pre lang="en">{font.text}</pre>
+        </article>
+      ))
+    }
+    <p class="back"><a href={localizedPath(lang, '/')}>{dictionary.licenses.backHome}</a></p>
+  </main>
+  <SiteFooter lang={lang} />
+</BaseLayout>
+
+<style>
+  .licenses {
+    padding-block: clamp(2.5rem, 6vw, 4rem);
+  }
+
+  .intro {
+    max-width: var(--text-width);
+    font-family: var(--font-body);
+  }
+
+  .license {
+    margin-top: 2.5rem;
+    padding-top: 1.5rem;
+    border-top: var(--rule);
+  }
+
+  h2 {
+    font-family: var(--font-display);
+    font-weight: var(--weight-bold);
+    font-size: 1.5rem;
+  }
+
+  pre {
+    margin: 1rem 0 0;
+    font-family: var(--font-mono);
+    font-weight: var(--weight-medium);
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .back {
+    margin-top: 2.5rem;
+    font-family: var(--font-ui);
+  }
+</style>

@@ -1,0 +1,36 @@
+---
+import type { GetStaticPaths } from 'astro';
+import Gallery from '../../components/Gallery.astro';
+import Hero from '../../components/Hero.astro';
+import Pillars from '../../components/Pillars.astro';
+import Premise from '../../components/Premise.astro';
+import PressClipping from '../../components/PressClipping.astro';
+import SiteFooter from '../../components/SiteFooter.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import { locales, type Locale } from '../../i18n/config';
+import { t } from '../../i18n';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export const getStaticPaths = (() =>
+  locales.map((lang) => ({ params: { lang }, props: { lang } }))) satisfies GetStaticPaths;
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+const dictionary = t(lang);
+const path = '/';
+---
+
+<BaseLayout lang={lang} title={dictionary.meta.title} description={dictionary.meta.description} path={path}>
+  <SiteHeader lang={lang} path={path} />
+  <main>
+    <Hero lang={lang} />
+    <Premise lang={lang} />
+    <Pillars lang={lang} />
+    <PressClipping lang={lang} />
+    <Gallery lang={lang} />
+  </main>
+  <SiteFooter lang={lang} />
+</BaseLayout>

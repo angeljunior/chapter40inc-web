@@ -1,0 +1,27 @@
+---
+import { htmlLang, localizedPath } from '../i18n/config';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chapter 40 Inc.</title>
+    <!-- Escolhe o idioma pelo navegador: português vai para /pt-br/, qualquer outro para /en/ -->
+    <script is:inline>
+      var preferred = (navigator.language || '').toLowerCase();
+      location.replace(/^pt(-|$)/.test(preferred) ? '/pt-br/' : '/en/');
+    </script>
+  </head>
+  <body>
+    <!-- Sem JavaScript, o visitante escolhe por estes links -->
+    <main>
+      <h1>Chapter 40 Inc.</h1>
+      <ul>
+        <li><a href={localizedPath('pt-br', '/')} hreflang={htmlLang['pt-br']} lang={htmlLang['pt-br']}>Português (Brasil)</a></li>
+        <li><a href={localizedPath('en', '/')} hreflang={htmlLang.en} lang={htmlLang.en}>English</a></li>
+      </ul>
+    </main>
+  </body>
+</html>
